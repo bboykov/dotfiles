@@ -11,7 +11,6 @@ set modeline      " Read infile vim settings
 set mouse=a       " Automatically enable mouse usage
 set mousehide     " Hide the mouse cursor while typing
 set visualbell    " Disable the beep
-set autochdir     " Change the current directory
 
 "" Display
 set number        " Show line numbers
@@ -34,7 +33,10 @@ set softtabstop=2 " Number of auto-indent spaces
 set shiftwidth=2  " Number of spaces per Tab while editing
 set expandtab     " Use spaces instead of tabs
 """ Set tabs instead of spaces for Makefiles
-autocmd FileType make setlocal noexpandtab tabstop=2 softtabstop=2 shiftwidth=2
+augroup vimrc_make
+  autocmd!
+  autocmd FileType make setlocal noexpandtab tabstop=2 softtabstop=2 shiftwidth=2
+augroup END
 
 """ Backup
 set nobackup
@@ -71,14 +73,12 @@ elseif has('macunix')
 endif
 
 """ WSL vim to windows clipboard
-if filereadable("/mnt/c/Windows/System32/clip.exe")
+if executable('/mnt/c/Windows/System32/clip.exe')
   let s:clip = '/mnt/c/Windows/System32/clip.exe'
-  if executable(s:clip)
-    augroup WSLYank
+  augroup WSLYank
     autocmd!
-    autocmd TextYankPost * call system('echo '.shellescape(join(v:event.regcontents, "\<CR>")).' | '.s:clip)
-    augroup END
-  end
+    autocmd TextYankPost * call system(s:clip, getreg(v:event.regname ==# '' ? '"' : v:event.regname, 1, 1))
+  augroup END
 endif
 """ WSL specifics }
 
@@ -98,21 +98,21 @@ vnoremap > >gv
 """ Spell check
 set nospell
 set spelllang=en_us
-nmap <silent> <space>sp :setlocal spell!<CR>
+nnoremap <silent> <space>sp :setlocal spell!<CR>
 
 """ Buffers {
 """ To open a new empty buffer. This replaces :tabnew which I used to bind to this mapping
-nmap <space>bN :enew<cr>
+nnoremap <space>bN :enew<cr>
 """ Move to the next buffer
-nmap <space>bn :bnext<CR>
+nnoremap <space>bn :bnext<CR>
 """ Move to the previous buffer
-nmap <space>bp :bprevious<CR>
+nnoremap <space>bp :bprevious<CR>
 """ Close the current buffer and move to the previous one. This replicates the idea of closing a tab
-nmap <space>bd :bp <BAR> bd #<CR>
+nnoremap <space>bd :bp <BAR> bd #<CR>
 """ Open the previously opened buffer
-nmap <space>bb :b#<CR>
+nnoremap <space>bb :b#<CR>
 """ Show all open buffers and their status
-nmap <space>bl :ls<CR>
+nnoremap <space>bl :ls<CR>
 """ Buffers }
 
 """ Edit vimrc
@@ -139,7 +139,10 @@ inoremap <space>tt <C-R>=strftime("%Y-%m-%d")<CR>
 if empty(glob('~/.vim/autoload/plug.vim'))
   silent !curl -fLo ~/.vim/autoload/plug.vim --create-dirs
     \ https://raw.githubusercontent.com/junegunn/vim-plug/master/plug.vim
-  autocmd VimEnter * PlugInstall --sync | source $MYVIMRC
+  augroup vimrc_plug_install
+    autocmd!
+    autocmd VimEnter * ++once PlugInstall --sync | source $MYVIMRC
+  augroup END
 endif
 call plug#begin('~/.vim/plugged')
 """ Functional {
@@ -178,7 +181,6 @@ nnoremap <silent> <leader>    :<c-u>WhichKey '<leader>'<CR>
 
 """ Visual {
 Plug 'chriskempson/base16-vim'
-Plug 'yggdroot/indentline'
 " Status and tabline for vim
 Plug 'vim-airline/vim-airline'
 Plug 'vim-airline/vim-airline-themes'
@@ -190,28 +192,29 @@ let g:airline#extensions#coc#enabled = 1
 
 """ tmux {
 Plug 'tmux-plugins/vim-tmux'
-Plug 'tmux-plugins/vim-tmux-focus-events'
 Plug 'christoomey/vim-tmux-navigator'
-Plug 'roxma/vim-tmux-clipboard'
 """ tmux }
 
 """ nerdtree {
 Plug 'scrooloose/nerdtree'
 " Automatically close a tab if the only remaining window is NerdTree
-autocmd bufenter * if (winnr("$") == 1 && exists("b:NERDTree") && b:NERDTree.isTabTree()) | q | endif
+augroup vimrc_nerdtree
+  autocmd!
+  autocmd BufEnter * if (winnr("$") == 1 && exists("b:NERDTree") && b:NERDTree.isTabTree()) | q | endif
+augroup END
 let g:NERDTreeWinPos = "right"
 let NERDTreeMinimalUI = 1 " Making it prettier
 let NERDTreeDirArrows = 1 " Making it prettier
 let NERDTreeSortOrder = ['\/$','[[-timestamp]]']
 let NERDTreeChDirMode = 2
-map <space>ft :NERDTreeToggle $PWD<CR>
+nnoremap <space>ft :NERDTreeToggle $PWD<CR>
 
 """ nerdtree }
 
 """ Functional }
 
 """ fzf {
-Plug 'junegunn/fzf', { 'dir': '~/.fzf', 'do': './install --all' }
+Plug 'junegunn/fzf', { 'dir': '~/.fzf', 'do': { -> fzf#install() } }
 Plug 'junegunn/fzf.vim'
 let g:fzf_command_prefix = 'Fz' " Same prefix to all commands
 
@@ -236,15 +239,15 @@ nnoremap <space>fzco :FzCommits<CR>
 nnoremap <space>fzcmd :FzCommands<CR>
 
 """ Mapping selecting mappings
-nmap <space>? <plug>(fzf-maps-n)
-imap <space>? <plug>(fzf-maps-i)
-xmap <space>? <plug>(fzf-maps-x)
-omap <space>? <plug>(fzf-maps-o)
+nnoremap <space>? <plug>(fzf-maps-n)
+inoremap <space>? <plug>(fzf-maps-i)
+xnoremap <space>? <plug>(fzf-maps-x)
+onoremap <space>? <plug>(fzf-maps-o)
 """ Insert mode completion
-imap <space><tab>k <plug>(fzf-complete-word)
-imap <space><tab>f <plug>(fzf-complete-path)
-imap <space><tab>j <plug>(fzf-complete-file-ag)
-imap <space><tab>l <plug>(fzf-complete-line)
+inoremap <space><tab>k <plug>(fzf-complete-word)
+inoremap <space><tab>f <plug>(fzf-complete-path)
+inoremap <space><tab>j <plug>(fzf-complete-file-ag)
+inoremap <space><tab>l <plug>(fzf-complete-line)
 
 """ fzf }
 
@@ -252,7 +255,6 @@ imap <space><tab>l <plug>(fzf-complete-line)
 Plug 'tpope/vim-fugitive' " Git wrapper
 Plug 'tpope/vim-rhubarb'  " GitHub extension for fugitive.vim
 Plug 'mhinz/vim-signify'  " Git diff in the sign column
-Plug 'Xuyuanp/nerdtree-git-plugin'
 
 """ git integrations }
 
@@ -284,10 +286,6 @@ let g:vim_markdown_folding_level = 3
 let g:vim_markdown_folding_style_pythonic = 1
 let g:vim_markdown_autowrite = 1
 
-Plug 'jkramer/vim-checkbox', { 'for': 'markdown' }
-let g:insert_checkbox_prefix = '- '
-let g:insert_checkbox_suffix = ' '
-
 Plug 'mzlogin/vim-markdown-toc', { 'for': 'markdown' }
 let g:vmt_list_item_char = '-'
 let g:vmt_fence_text = 'TOC'
@@ -313,7 +311,6 @@ Plug 'neoclide/coc.nvim', {'branch': 'release'}
 let g:coc_global_extensions = [
 \ 'coc-json',
 \ 'coc-dictionary',
-\ 'coc-ultisnips',
 \ 'coc-snippets',
 \ ]
 " \ 'coc-pyright', # 2021-07-01: failed to install
@@ -334,12 +331,15 @@ inoremap <silent><expr> <Tab>
 inoremap <silent><expr> <c-space> coc#refresh()
 " Use <C-@> on vim
 inoremap <silent><expr> <c-@> coc#refresh()
-inoremap <expr> <Tab> coc#pum#visible() ? coc#pum#next(1) : "\<Tab>"
-inoremap <expr> <S-Tab> coc#pum#visible() ? coc#pum#prev(1) : "\<S-Tab>"
+
+inoremap <silent><expr> <S-Tab>
+      \ coc#pum#visible() ? coc#pum#prev(1) : "\<S-Tab>"
 
 """ Use <cr> to confirm completion, `<C-g>u` means break undo chain at current position.
 """ Coc only does snippet and additional edit on confirm.
-inoremap <expr> <cr> pumvisible() ? "\<C-y>" : "\<C-g>u\<CR>"
+inoremap <silent><expr> <CR>
+      \ coc#pum#visible() ? coc#pum#confirm() :
+      \ "\<C-g>u\<CR>\<c-r>=coc#on_enter()\<CR>"
 
 """ Coc autocompletion }
 
@@ -347,14 +347,18 @@ inoremap <expr> <cr> pumvisible() ? "\<C-y>" : "\<C-g>u\<CR>"
 Plug 'dense-analysis/ale'
 let g:ale_linters = {
 \ 'sh': ['shellcheck'] ,
-\ 'md': ['markdownlint'],
+\ 'markdown': ['markdownlint'],
 \ 'terraform': ['tflint'] ,
 \ 'ansible': ['ansible'] ,
-\ 'python': ['flake8'] ,
+\ 'python': ['ruff'] ,
 \ }
 let g:ale_fixers = {
 \   'sh': ['shfmt'],
-\   'python': ['isort', 'yapf'],
+\   'python': ['ruff'],
+\   'json': ['prettier'],
+\   'yaml': ['prettier'],
+\   'markdown': ['prettier'],
+\   'less': ['prettier'],
 \ }
 
 let g:ale_sign_error = '⤫'
@@ -362,24 +366,12 @@ let g:ale_sign_warning = '⚠'
 let g:ale_sh_shfmt_options='-i 2 -ci' " Google style
 let g:ale_set_highlights=0
 
-nmap <silent> <space>aj :ALENext<cr>
-nmap <silent> <space>ak :ALEPrevious<cr>
-nmap <silent> <space>af :ALEFix<cr>
+nnoremap <silent> <space>aj :ALENext<cr>
+nnoremap <silent> <space>ak :ALEPrevious<cr>
+nnoremap <silent> <space>af :ALEFix<cr>
 " let g:ale_fix_on_save = 1
 """ Set this. Airline will handle the rest.
 let g:airline#extensions#ale#enabled = 1
-
-Plug 'prettier/vim-prettier', {
-\ 'do': 'yarn install --frozen-lockfile --production',
-\ 'for': [
-  \ 'less',
-  \ 'json',
-  \ 'markdown',
-  \ 'yaml'
-  \ ]
-\ }
-
-let g:prettier#autoformat = 0
 
 """ ALE }
 
@@ -392,7 +384,7 @@ call plug#end()
 try
   """ Load base16 shell theme after plug#end
   if exists('$BASE16_THEME')
-        \ && (!exists('g:colors_name') || g:colors_name != 'base16-$BASE16_THEME')
+        \ && (!exists('g:colors_name') || g:colors_name !=# 'base16-' . $BASE16_THEME)
       let base16colorspace=256
       colorscheme base16-$BASE16_THEME
 
