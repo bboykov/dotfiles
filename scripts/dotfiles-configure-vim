@@ -27,6 +27,22 @@ case "${platform}" in
     ;;
 esac
 
+# GitHub Copilot completion requires Node.js 18+. Some distro packages are
+# older (Ubuntu 22.04 ships Node 12), so check explicitly and fail with
+# actionable guidance instead of installing a Vim that cannot run Copilot.
+if ! command -v node >/dev/null 2>&1; then
+  echo "error: Node.js 18+ is required for GitHub Copilot" >&2
+  echo "       install Node.js 18+ from NodeSource or Homebrew" >&2
+  exit 1
+fi
+
+node_major="$(node -p 'process.versions.node.split(".")[0]')"
+if (( node_major < 18 )); then
+  echo "error: Node.js 18+ is required for GitHub Copilot (found $(node --version))" >&2
+  echo "       use NodeSource or Homebrew instead of the distro package" >&2
+  exit 1
+fi
+
 bash scripts/dotfiles-link-dotfile "${DOTFILES_CONFIG}/vimrc" "${HOME}/.vimrc"
 
 if [[ ! -f "$HOME/.vim/autoload/plug.vim" ]]; then

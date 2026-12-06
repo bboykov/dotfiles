@@ -4,12 +4,10 @@ syntax enable
 filetype plugin indent on
 set encoding=utf-8
 set backspace=indent,eol,start
-set t_Co=256
 set iskeyword+=-  " Treat dashes as part of word
 set hidden        " Allow buffers to be hidden if modified
 set modeline      " Read infile vim settings
 set mouse=a       " Automatically enable mouse usage
-set mousehide     " Hide the mouse cursor while typing
 set visualbell    " Disable the beep
 
 "" Display
@@ -42,6 +40,13 @@ augroup END
 set nobackup
 set noswapfile
 set nowritebackup
+""" Persistent undo: restore undo history after closing/reopening a file.
+set undofile
+set undodir=~/.vim/undo//
+" Create the undo directory on first start so `undofile` can write to it.
+if !isdirectory(expand('~/.vim/undo'))
+  call mkdir(expand('~/.vim/undo'), 'p')
+endif
 
 """ Show hidden characters
 set list
@@ -77,7 +82,10 @@ if executable('/mnt/c/Windows/System32/clip.exe')
   let s:clip = '/mnt/c/Windows/System32/clip.exe'
   augroup WSLYank
     autocmd!
-    autocmd TextYankPost * call system(s:clip, getreg(v:event.regname ==# '' ? '"' : v:event.regname, 1, 1))
+    " Only forward real yanks. TextYankPost also fires for deletes and puts,
+    " which would otherwise clobber the Windows clipboard.
+    " Pass the register contents directly instead of `echo | clip.exe`.
+    autocmd TextYankPost * if v:event.operator ==# 'y' | call system(s:clip, v:event.regcontents) | endif
   augroup END
 endif
 """ WSL specifics }
@@ -158,7 +166,6 @@ highlight  default  link  TodoContext    Structure
 
 """ todo-txt }
 
-Plug 'jiangmiao/auto-pairs'
 """ http://vimcasts.org/episodes/aligning-text-with-tabular-vim/
 Plug 'godlygeek/tabular'
 """ Provides mappings to delete, change and add surroundings in pairs.
@@ -166,7 +173,6 @@ Plug 'tpope/vim-surround'
 Plug 'ntpeters/vim-better-whitespace'
 Plug 'tpope/vim-commentary'
 Plug 'airblade/vim-rooter'
-Plug 'mhinz/vim-startify'
 
 """ TODO:
 """ To configure vim to change rules per project
@@ -186,7 +192,6 @@ Plug 'vim-airline/vim-airline'
 Plug 'vim-airline/vim-airline-themes'
 let g:airline#extensions#tabline#enabled = 1
 let g:airline#extensions#tabline#formatter = 'unique_tail_improved'
-let g:airline#extensions#coc#enabled = 1
 
 """ Visual }
 
@@ -253,8 +258,6 @@ inoremap <space><tab>l <plug>(fzf-complete-line)
 
 """ git integrations {
 Plug 'tpope/vim-fugitive' " Git wrapper
-Plug 'tpope/vim-rhubarb'  " GitHub extension for fugitive.vim
-Plug 'mhinz/vim-signify'  " Git diff in the sign column
 
 """ git integrations }
 
@@ -267,6 +270,8 @@ nnoremap <space>ni :e $HOME/syncthing/gtd/notes/index.md<cr>
 let g:markdown_recommended_style = 0 " Disable tpope/vim-markdown style
 Plug 'pbrisbin/vim-mkdir', { 'for': 'markdown' }
 Plug 'preservim/vim-markdown', { 'for': 'markdown' }
+""" Toggle Markdown checkboxes in notes/todo lists (new addition).
+Plug 'jkramer/vim-checkbox', { 'for': 'markdown' }
 
 let g:vim_markdown_fenced_languages = [
   \ 'sh',
@@ -290,8 +295,6 @@ Plug 'mzlogin/vim-markdown-toc', { 'for': 'markdown' }
 let g:vmt_list_item_char = '-'
 let g:vmt_fence_text = 'TOC'
 
-Plug 'iamcco/markdown-preview.nvim', { 'do': { -> mkdp#util#install()  }, 'for': ['markdown', 'vim-plug'] }
-
 """ Markdown }
 
 """ Terraform {
@@ -304,44 +307,22 @@ let g:terraform_commentstring='# %s'
 
 """ Terraform }
 
-""" Coc autocompletion {
-""" For Ubuntu: sudo apt install nodejs npm
-""" For Mac: brew install node
-Plug 'neoclide/coc.nvim', {'branch': 'release'}
-let g:coc_global_extensions = [
-\ 'coc-json',
-\ 'coc-dictionary',
-\ 'coc-snippets',
-\ ]
-" \ 'coc-pyright', # 2021-07-01: failed to install
+""" AI completion {
+""" Ghost-text suggestions using the same GitHub Copilot account as VS Code.
+""" Requires Vim 9.0.0185+ (textprop) and Node.js 18+.
+""" Run :Copilot setup once per machine to authenticate.
+Plug 'github/copilot.vim'
+""" Keep prose and commit buffers free of suggestions; they are noisy there.
+let g:copilot_filetypes = {
+  \ 'markdown': v:false,
+  \ 'text': v:false,
+  \ 'gitcommit': v:false,
+\ }
+""" copilot.vim only consumes <Tab> while ghost text is visible; otherwise
+""" <Tab> keeps its normal indent behavior.
+""" <M-]> / <M-[> cycle between suggestions.
 
-""" Use tab for trigger completion with characters ahead and navigate.
-""" Use command ':verbose imap <tab>' to make sure tab is not mapped by other plugin.
-function! CheckBackspace() abort
-  let col = col('.') - 1
-  return !col || getline('.')[col - 1]  =~# '\s'
-endfunction
-
-inoremap <silent><expr> <Tab>
-      \ coc#pum#visible() ? coc#pum#next(1) :
-      \ CheckBackspace() ? "\<Tab>" :
-      \ coc#refresh()
-
-" use <c-space>for trigger completion
-inoremap <silent><expr> <c-space> coc#refresh()
-" Use <C-@> on vim
-inoremap <silent><expr> <c-@> coc#refresh()
-
-inoremap <silent><expr> <S-Tab>
-      \ coc#pum#visible() ? coc#pum#prev(1) : "\<S-Tab>"
-
-""" Use <cr> to confirm completion, `<C-g>u` means break undo chain at current position.
-""" Coc only does snippet and additional edit on confirm.
-inoremap <silent><expr> <CR>
-      \ coc#pum#visible() ? coc#pum#confirm() :
-      \ "\<C-g>u\<CR>\<c-r>=coc#on_enter()\<CR>"
-
-""" Coc autocompletion }
+""" AI completion }
 
 """ ALE {
 Plug 'dense-analysis/ale'
