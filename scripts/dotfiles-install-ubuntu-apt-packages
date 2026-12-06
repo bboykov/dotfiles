@@ -29,7 +29,6 @@ case "${platform}" in
       build-essential
       gcc
       file
-      git
     )
     ;;
   wsl-ubuntu)
@@ -43,7 +42,6 @@ case "${platform}" in
       build-essential
       gcc
       file
-      git
     )
     ;;
   fedora)

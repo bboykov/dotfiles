@@ -52,7 +52,7 @@ if [[ ! -d "${liquidprompt_install_dir}" ]]; then
     https://github.com/nojhan/liquidprompt.git \
     "${liquidprompt_install_dir}" >/dev/null 2>&1
 else
-  util::info_message "Direcotry ${liquidprompt_install_dir} exists."
+  util::info_message "Directory ${liquidprompt_install_dir} exists."
 fi
 
 base16_shell_install_path="$HOME/.config/base16-shell"
@@ -66,7 +66,7 @@ if [[ ! -d "${base16_shell_install_path}" ]]; then
 
   bash -i -c "base16_monokai"
 else
-  util::info_message "Direcotry ${base16_shell_install_path} exists."
+  util::info_message "Directory ${base16_shell_install_path} exists."
 fi
 
 todo_actions_dir="$HOME/.todo.actions.d"
