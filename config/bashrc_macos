@@ -54,3 +54,6 @@ alias assume="source assume"
 export PATH="$PATH:/Users/bboykov/.docker/bin"
 # End of Docker Desktop section.
 
+# opencode
+export PATH=/Users/bboykov/.opencode/bin:$PATH
+

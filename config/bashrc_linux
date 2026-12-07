@@ -14,3 +14,6 @@ if [[ -f /home/linuxbrew/.linuxbrew/bin/brew ]]; then
 fi
 
 # vi:syntax=sh
+
+# opencode
+export PATH=/home/bboykov/.opencode/bin:$PATH
