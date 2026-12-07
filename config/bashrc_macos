@@ -49,3 +49,8 @@ if [ -f "$HOME/Downloads/google-cloud-sdk/completion.bash.inc" ]; then . "$HOME/
 
 # https://github.com/common-fate/granted
 alias assume="source assume"
+
+# The following lines were added by Docker Desktop to add commands to your PATH.
+export PATH="$PATH:/Users/bboykov/.docker/bin"
+# End of Docker Desktop section.
+
